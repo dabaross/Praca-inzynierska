@@ -1,12 +1,12 @@
-package dev.damian.wifi_ai_analyzer.infrastructure;
+package dev.damian.wifi_ai_analyzer.mqtt;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectReader;
-import dev.damian.wifi_ai_analyzer.application.FrameWindowService;
-import dev.damian.wifi_ai_analyzer.application.dto.FrameWindow;
-import dev.damian.wifi_ai_analyzer.application.WifiScanService;
-import dev.damian.wifi_ai_analyzer.application.dto.WifiScanMessage;
+import dev.damian.wifi_ai_analyzer.frames.FrameWindowService;
+import dev.damian.wifi_ai_analyzer.frames.FrameWindow;
+import dev.damian.wifi_ai_analyzer.scan.WifiScanService;
+import dev.damian.wifi_ai_analyzer.scan.WifiScanMessage;
 import jakarta.annotation.PreDestroy;
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken;
 import org.eclipse.paho.client.mqttv3.MqttCallback;
@@ -22,9 +22,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.scheduling.annotation.Scheduled;
 
 @Component
-public class WifiScanMqttSubscriber implements MqttCallback {
+public class MeasurementMqttSubscriber implements MqttCallback {
 
-    private static final Logger log = LoggerFactory.getLogger(WifiScanMqttSubscriber.class);
+    private static final Logger log = LoggerFactory.getLogger(MeasurementMqttSubscriber.class);
 
     private final WifiScanService wifiScanService;
     private final ObjectMapper objectMapper;
@@ -48,7 +48,7 @@ public class WifiScanMqttSubscriber implements MqttCallback {
 
     private MqttClient client;
 
-    public WifiScanMqttSubscriber(WifiScanService wifiScanService, ObjectMapper objectMapper,
+    public MeasurementMqttSubscriber(WifiScanService wifiScanService, ObjectMapper objectMapper,
             FrameWindowService frameWindowService) {
         this.wifiScanService = wifiScanService;
         this.objectMapper = objectMapper;

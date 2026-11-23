@@ -1,4 +1,4 @@
-package dev.damian.wifi_ai_analyzer.application.dto;
+package dev.damian.wifi_ai_analyzer.scan;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;

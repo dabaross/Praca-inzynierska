@@ -1,10 +1,10 @@
-package dev.damian.wifi_ai_analyzer.application;
+package dev.damian.wifi_ai_analyzer.scan;
 
-import dev.damian.wifi_ai_analyzer.application.dto.AccessPointMessage;
-import dev.damian.wifi_ai_analyzer.application.dto.WifiScanMessage;
-import dev.damian.wifi_ai_analyzer.domain.AccessPointObservationEntity;
-import dev.damian.wifi_ai_analyzer.domain.WifiScanEntity;
-import dev.damian.wifi_ai_analyzer.domain.WifiScanRepository;
+import dev.damian.wifi_ai_analyzer.scan.AccessPointMessage;
+import dev.damian.wifi_ai_analyzer.scan.WifiScanMessage;
+import dev.damian.wifi_ai_analyzer.scan.AccessPointObservationEntity;
+import dev.damian.wifi_ai_analyzer.scan.WifiScanEntity;
+import dev.damian.wifi_ai_analyzer.scan.WifiScanRepository;
 import jakarta.transaction.Transactional;
 import java.time.Instant;
 import org.slf4j.Logger;

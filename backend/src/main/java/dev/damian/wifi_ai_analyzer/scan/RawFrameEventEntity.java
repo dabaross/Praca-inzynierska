@@ -1,4 +1,4 @@
-package dev.damian.wifi_ai_analyzer.domain; // móiw Javie w jakim folderze leży klasa.
+package dev.damian.wifi_ai_analyzer.scan;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;

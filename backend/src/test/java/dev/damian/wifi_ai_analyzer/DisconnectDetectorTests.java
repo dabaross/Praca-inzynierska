@@ -2,8 +2,8 @@ package dev.damian.wifi_ai_analyzer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import dev.damian.wifi_ai_analyzer.application.DisconnectDetector;
-import dev.damian.wifi_ai_analyzer.application.DisconnectDetector.Counts;
+import dev.damian.wifi_ai_analyzer.detection.DisconnectDetector;
+import dev.damian.wifi_ai_analyzer.detection.DisconnectDetector.Counts;
 import java.util.Collections;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;

@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dev.damian.wifi_ai_analyzer.application.dto.FrameWindow;
+import dev.damian.wifi_ai_analyzer.frames.FrameWindow;
 import org.junit.jupiter.api.Test;
 
 class FrameWindowSchemaTests {

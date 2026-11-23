@@ -1,4 +1,4 @@
-package dev.damian.wifi_ai_analyzer.domain;
+package dev.damian.wifi_ai_analyzer.scan;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

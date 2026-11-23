@@ -1,4 +1,4 @@
-package dev.damian.wifi_ai_analyzer.application;
+package dev.damian.wifi_ai_analyzer.detection;
 
 import java.util.List;
 

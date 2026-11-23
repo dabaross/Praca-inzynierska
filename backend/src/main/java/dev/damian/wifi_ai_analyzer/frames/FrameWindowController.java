@@ -1,8 +1,8 @@
-package dev.damian.wifi_ai_analyzer.infrastructure;
+package dev.damian.wifi_ai_analyzer.frames;
 
-import dev.damian.wifi_ai_analyzer.application.FrameWindowService;
-import dev.damian.wifi_ai_analyzer.application.FrameWindowService.Results;
-import dev.damian.wifi_ai_analyzer.application.dto.FrameWindow.Stream;
+import dev.damian.wifi_ai_analyzer.frames.FrameWindowService;
+import dev.damian.wifi_ai_analyzer.frames.FrameWindowService.Results;
+import dev.damian.wifi_ai_analyzer.frames.FrameWindow.Stream;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;

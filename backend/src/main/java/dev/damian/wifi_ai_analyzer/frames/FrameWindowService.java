@@ -1,8 +1,9 @@
-package dev.damian.wifi_ai_analyzer.application;
+package dev.damian.wifi_ai_analyzer.frames;
 
-import dev.damian.wifi_ai_analyzer.application.DisconnectDetector.Counts;
-import dev.damian.wifi_ai_analyzer.application.dto.FrameWindow;
-import dev.damian.wifi_ai_analyzer.application.dto.FrameWindow.Stream;
+import dev.damian.wifi_ai_analyzer.detection.DisconnectDetector;
+import dev.damian.wifi_ai_analyzer.detection.DisconnectDetector.Counts;
+import dev.damian.wifi_ai_analyzer.frames.FrameWindow;
+import dev.damian.wifi_ai_analyzer.frames.FrameWindow.Stream;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
