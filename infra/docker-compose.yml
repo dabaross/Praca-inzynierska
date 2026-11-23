@@ -1,3 +1,4 @@
+name: wifi-anomaly-poc
 services:
   mosquitto:
     image: eclipse-mosquitto:2.1.2-alpine

@@ -5,41 +5,41 @@ Mosquitto przekazuje okna do Spring Boot, a backend zapisuje je w PostgreSQL.
 Panel porównuje alert oparty na progu liczby ramek z wynikiem modelu kNN.
 Firmware może też wykonać dotychczasowy skan sieci.
 
-- `scan/` — aktywny firmware ESP-IDF; konfiguracja i format wiadomości w [instrukcji firmware](scan/README.md).
-- `wifi-ai-analyzer/` — backend Spring Boot, Java 21 i Maven Wrapper.
-- `mosquitto/config/` — konfiguracja brokera MQTT.
-- `docker-compose.yml` — lokalny broker Mosquitto i PostgreSQL.
-- `WINDOW_PROTOCOL.md` — wspólny format okna dla ESP32, backendu i próby syntetycznej.
+- `firmware/` — aktywny firmware ESP-IDF; konfiguracja i format wiadomości w [instrukcji firmware](firmware/README.md).
+- `backend/` — backend Spring Boot, Java 21 i Maven Wrapper.
+- `infra/mosquitto/config/` — konfiguracja brokera MQTT.
+- `infra/docker-compose.yml` — lokalny broker Mosquitto i PostgreSQL.
+- `docs/WINDOW_PROTOCOL.md` — wspólny format okna dla ESP32, backendu i próby syntetycznej.
 
 ## Uruchomienie lokalne na Ubuntu
 
-Z katalogu `wifi-anomaly-poc/` uruchom usługi:
+Z katalogu głównego repozytorium uruchom usługi:
 
 ```bash
-docker compose up -d
+docker compose -f infra/docker-compose.yml up -d
 ```
 
 Następnie uruchom backend:
 
 ```bash
-cd wifi-ai-analyzer
+cd backend
 ./mvnw spring-boot:run
 ```
 
-W drugim terminalu, także w katalogu `wifi-anomaly-poc/`, wykonaj
-`python3 demo.py`. Skrypt wymaga działających usług Docker Compose i backendu.
-Testy Javy uruchom poleceniem `cd wifi-ai-analyzer && ./mvnw test`.
+W drugim terminalu, także w katalogu głównego repozytorium, wykonaj
+`python3 scripts/demo.py`. Skrypt wymaga działających usług Docker Compose i backendu.
+Testy Javy uruchom poleceniem `cd backend && ./mvnw test`.
 
-Konfiguracja backendu znajduje się w `wifi-ai-analyzer/src/main/resources/application.properties`.
-Firmware skonfiguruj i wgraj zgodnie z instrukcją w `scan/README.md`.
+Konfiguracja backendu znajduje się w `backend/src/main/resources/application.properties`.
+Firmware skonfiguruj i wgraj zgodnie z instrukcją w `firmware/README.md`.
 
 ## Próba bez ESP32
 
 Po uruchomieniu usług i backendu otwórz [panel](http://localhost:8080).
-Z katalogu `wifi-anomaly-poc/` uruchom:
+Z katalogu głównego repozytorium uruchom:
 
 ```bash
-python3 demo.py
+python3 scripts/demo.py
 ```
 
 Skrypt przesyła okna przez Mosquitto, kalibruje model na 30 oknach i sprawdza
@@ -50,10 +50,10 @@ Każde uruchomienie tworzy osobny strumień danych syntetycznych.
 
 1. Ustaw router na stały kanał 1, 6 lub 11 z szerokością 20 MHz.
    Połącz komputer z portem LAN routera i odczytaj jego adres IPv4.
-2. W `scan/` uruchom `idf.py menuconfig`. W menu **Konfiguracja sensora Wi-Fi**
+2. W `firmware/` uruchom `idf.py menuconfig`. W menu **Konfiguracja sensora Wi-Fi**
    wpisz SSID i hasło sieci testowej oraz URI brokera
    `mqtt://ADRES_KOMPUTERA:1883`. Włącz monitor ramek i wpisz BSSID sieci testowej.
-   Domyślny temat okien to `wifi/window`. Zbuduj i wgraj zgodnie z [instrukcją firmware](scan/README.md).
+   Domyślny temat okien to `wifi/window`. Zbuduj i wgraj zgodnie z [instrukcją firmware](firmware/README.md).
 3. W panelu wybierz sensor, BSSID i kanał. Sprawdź, czy co około 5 s pojawia się
    okno z beaconami. Zbierz co najmniej 30 okien zwykłego ruchu, czyli około
    2,5 minuty. Kliknij **Ucz na ostatnich 30 oknach**.
@@ -71,7 +71,7 @@ Na Ubuntu z zainstalowanym ESP-IDF i podłączonym ESP32 użyj osobnego terminal
 
 ```bash
 source ~/esp/esp-idf/export.sh
-cd scan
+cd firmware
 idf.py menuconfig
 idf.py build
 idf.py -p /dev/ttyUSB0 flash monitor
@@ -79,9 +79,9 @@ idf.py -p /dev/ttyUSB0 flash monitor
 
 W `menuconfig` wpisz BSSID TP-Linka, włącz monitor oraz ustaw URI brokera na
 `mqtt://ADRES_IP_UBUNTU:1883`. W razie innego portu szeregowego podstaw jego
-ścieżkę zamiast `/dev/ttyUSB0`. Dane urządzenia są w lokalnym `scan/sdkconfig`
+ścieżkę zamiast `/dev/ttyUSB0`. Dane urządzenia są w lokalnym `firmware/sdkconfig`
 poza Gitem. Wyniki można też obserwować poleceniem
-`docker compose exec mosquitto mosquitto_sub -t wifi/window -v` z katalogu PoC.
+`docker compose -f infra/docker-compose.yml exec mosquitto mosquitto_sub -t wifi/window -v` z katalogu PoC.
 
 ## Jak działa wykrywanie
 
@@ -100,9 +100,9 @@ poza Gitem. Wyniki można też obserwować poleceniem
 
 ## Zasady wersjonowania
 
-Repozytorium przechowuje źródła, manifesty zależności, `scan/dependencies.lock`
-i współdzielone ustawienia `scan/sdkconfig.defaults`.
+Repozytorium przechowuje źródła, manifesty zależności, `firmware/dependencies.lock`
+i współdzielone ustawienia `firmware/sdkconfig.defaults`.
 Wyniki kompilacji (`build/`, `target/`), pobrane komponenty (`managed_components/`),
 lokalny `sdkconfig`, ustawienia IDE, kopie zapasowe i pliki robocze MQTT
 pozostają poza Git. Archiwów eksportowanych z projektu nie dodawaj do repozytorium.
-Jedyną utrzymywaną wersją firmware jest `scan/main/`.
+Jedyną utrzymywaną wersją firmware jest `firmware/main/`.

@@ -11,7 +11,7 @@ Komplet plików komponentu `main` dla ESP-IDF 6.x. W domyślnym trybie skanu pro
 
 ## Konfiguracja i uruchomienie
 
-W aktywnym środowisku ESP-IDF przejdź do katalogu `scan/`.
+W aktywnym środowisku ESP-IDF przejdź do katalogu `firmware/`.
 Projekt używa ESP32; wersje zależności zapisano w `dependencies.lock`.
 ESP-IDF pobiera komponenty do ignorowanego katalogu `managed_components/`.
 

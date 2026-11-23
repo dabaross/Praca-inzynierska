@@ -5,6 +5,7 @@ import os
 import subprocess
 import time
 import uuid
+from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -31,7 +32,7 @@ def publish(windows):
     if os.getenv("DEMO_LOCAL_MQTT") == "1":
         command = ["mosquitto_pub"]
     else:
-        command = ["docker", "compose", "exec", "-T", "mosquitto", "mosquitto_pub"]
+        command = ["docker", "compose", "-f", str(Path(__file__).resolve().parents[1] / "infra/docker-compose.yml"), "exec", "-T", "mosquitto", "mosquitto_pub"]
     subprocess.run(command + ["-t", TOPIC, "-q", "1", "-l"],
                    input="".join((item if isinstance(item, str) else json.dumps(item)) + "\n"
                                  for item in windows),

@@ -34,3 +34,9 @@ wifi-ai-analyzer-backend-*/
 .env
 .env.*
 !.env.example
+
+# Instrukcja robocza, lokalna kopia projektu i eksporty
+Instrukcja_Codex_finalizacja_PoC.md
+/wifi-anomaly-poc/inzynierka-demonstrator/
+exports/
+*.csv
