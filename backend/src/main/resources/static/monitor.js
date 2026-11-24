@@ -62,8 +62,6 @@ function render(results) {
     for (const key of ['deauth', 'disassoc']) {
         byId(key).textContent = latest ? number.format(latest.window[key] * 5000 / latest.window.durationMs) : '–';
     }
-    byId('threshold').textContent = alertText(latest?.thresholdAlert);
-    byId('threshold').classList.toggle('alert', latest?.thresholdAlert === true);
     byId('model').textContent = latest?.score == null
         ? '–' : alertText(latest.mlAlert) + ' · ' + number.format(latest.score);
     byId('model').classList.toggle('alert', latest?.mlAlert === true);
@@ -73,7 +71,7 @@ function render(results) {
         const w = item.window;
         const tr = document.createElement('tr');
         const values = [new Date(w.receivedAt).toLocaleTimeString('pl-PL'),
-            w.beacon, w.deauth, w.disassoc, w.retry, alertText(item.thresholdAlert),
+            w.beacon, w.deauth, w.disassoc, w.retry,
             alertText(item.mlAlert), item.gapBeforeMs == null ? '–' : number.format(item.gapBeforeMs / 1000) + ' s'];
         for (const value of values) {
             const td = document.createElement('td');
@@ -114,7 +112,7 @@ async function refresh() {
         message.push(results.baselineSize
             ? 'Model kNN uczony na ' + results.baselineSize + ' oknach.'
             : 'Zbierz normalny ruch, a potem skalibruj model.');
-        message.push('Progi alarmu: ' + results.countThreshold + ' ramek / 5 s oraz ' + results.scoreThreshold + ' dla kNN.');
+        message.push('Próg wyniku: ' + results.scoreThreshold + ' dla kNN.');
         status.textContent = message.join(' ');
         calibrate.disabled = results.windows.length < 30;
         exportButton.disabled = results.windows.length === 0;
@@ -143,11 +141,11 @@ calibrate.addEventListener('click', async () => {
 
 exportButton.addEventListener('click', () => {
     const stream = new URLSearchParams(selector.value);
-    const rows = ['receivedAt,sensorId,bssid,channel,windowId,durationMs,beacon,deauth,disassoc,retry,score,mlAlert,thresholdAlert,gapBeforeMs'];
-    for (const {window: w, score, mlAlert, thresholdAlert, gapBeforeMs} of [...selectedResults.windows].reverse()) {
+    const rows = ['receivedAt,sensorId,bssid,channel,windowId,durationMs,beacon,deauth,disassoc,retry,score,mlAlert,gapBeforeMs'];
+    for (const {window: w, score, mlAlert,  gapBeforeMs} of [...selectedResults.windows].reverse()) {
         rows.push([w.receivedAt, stream.get('sensorId'), stream.get('bssid'), stream.get('channel'),
             w.windowId, w.durationMs, w.beacon, w.deauth, w.disassoc, w.retry, score, mlAlert,
-            thresholdAlert, gapBeforeMs].join(','));
+             gapBeforeMs].join(','));
     }
     const url = URL.createObjectURL(new Blob([rows.join('\n') + '\n'], {type: 'text/csv'}));
     const link = document.createElement('a');

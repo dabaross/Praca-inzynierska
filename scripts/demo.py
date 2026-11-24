@@ -74,14 +74,10 @@ def main():
     assert len(results["windows"]) == len(windows) == 34, "Duplikat lub błędny pomiar trafił do bazy"
     assert all(windows[sample["windowId"]]["score"] is None for sample in normal)
     assert windows[quiet["windowId"]]["mlAlert"] is False
-    assert windows[quiet["windowId"]]["thresholdAlert"] is False
     assert windows[moderate["windowId"]]["mlAlert"] is True
-    assert windows[moderate["windowId"]]["thresholdAlert"] is False
     assert windows[burst["windowId"]]["mlAlert"] is True
-    assert windows[burst["windowId"]]["thresholdAlert"] is True
     assert windows[missing_signal["windowId"]]["mlAlert"] is None
-    assert windows[missing_signal["windowId"]]["thresholdAlert"] is None
-    print(f"OK: 34 unikalne okna, kalibracja i oba alarmy. Panel: {BASE_URL}")
+    print(f"OK: 34 unikalne okna, kalibracja i alarm kNN. Panel: {BASE_URL}")
 
 
 if __name__ == "__main__":

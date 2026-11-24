@@ -15,18 +15,14 @@ import org.springframework.stereotype.Service;
 @Service
 public class FrameWindowService {
     private final JdbcTemplate db;
-    private final double countThreshold;
     private final double scoreThreshold;
 
     public FrameWindowService(JdbcTemplate db,
-            @Value("${detector.count-threshold:10}") double countThreshold,
             @Value("${detector.score-threshold:5}") double scoreThreshold) {
-        if (!Double.isFinite(countThreshold) || countThreshold <= 0
-                || !Double.isFinite(scoreThreshold) || scoreThreshold <= 0) {
+        if (!Double.isFinite(scoreThreshold) || scoreThreshold <= 0) {
             throw new IllegalArgumentException("Detector thresholds must be positive and finite");
         }
         this.db = db;
-        this.countThreshold = countThreshold;
         this.scoreThreshold = scoreThreshold;
     }
 
@@ -98,10 +94,7 @@ public class FrameWindowService {
                     boolean signalPresent = window.beacon() > 0;
                     Double score = detector != null && window.id() > cutoff && signalPresent
                             ? detector.score(counts) : null;
-                    Boolean thresholdAlert = signalPresent
-                            ? counts.deauth() + counts.disassoc() >= countThreshold : null;
-                    return new Result(window, score, score == null ? null : score >= scoreThreshold,
-                            thresholdAlert);
+                    return new Result(window, score, score == null ? null : score >= scoreThreshold, null);
                 }, stream.sensorId(), stream.bssid(), stream.channel(), limit);
 
         List<Result> withGaps = new ArrayList<>(results);
@@ -112,10 +105,10 @@ public class FrameWindowService {
                     - older.window().receivedAt().toEpochMilli();
             if (intervalMs > Math.max(8000, newer.window().durationMs() * 2L)) {
                 withGaps.set(i, new Result(newer.window(), newer.score(), newer.mlAlert(),
-                        newer.thresholdAlert(), intervalMs));
+                        intervalMs));
             }
         }
-        return new Results(baseline.size(), countThreshold, scoreThreshold, withGaps);
+        return new Results(baseline.size(), scoreThreshold, withGaps);
     }
 
     private static Measurement measurement(java.sql.ResultSet rs) throws java.sql.SQLException {
@@ -132,11 +125,6 @@ public class FrameWindowService {
         }
     }
 
-    public record Result(Measurement window, Double score, Boolean mlAlert, Boolean thresholdAlert,
-                         Long gapBeforeMs) {
-        Result(Measurement window, Double score, Boolean mlAlert, Boolean thresholdAlert) {
-            this(window, score, mlAlert, thresholdAlert, null);
-        }
-    }
-    public record Results(int baselineSize, double countThreshold, double scoreThreshold, List<Result> windows) {}
+    public record Result(Measurement window, Double score, Boolean mlAlert, Long gapBeforeMs) {}
+    public record Results(int baselineSize, double scoreThreshold, List<Result> windows) {}
 }

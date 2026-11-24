@@ -2,7 +2,7 @@
 
 ESP32 liczy ramki zarządzające wybranej sieci Wi-Fi 2,4 GHz w oknach po 5 sekund.
 Mosquitto przekazuje okna do Spring Boot, a backend zapisuje je w PostgreSQL.
-Panel porównuje alert oparty na progu liczby ramek z wynikiem modelu kNN.
+Panel pokazuje wynik detektora kNN.
 Firmware może też wykonać dotychczasowy skan sieci.
 
 - `firmware/` — aktywny firmware ESP-IDF; konfiguracja i format wiadomości w [instrukcji firmware](firmware/README.md).
@@ -85,17 +85,15 @@ poza Gitem. Wyniki można też obserwować poleceniem
 
 ## Jak działa wykrywanie
 
-- Próg sprawdza, czy suma deauth i disassoc wynosi co najmniej 10 ramek w
-  przeliczeniu na 5 s. Retransmisje wliczają się do sumy i mają osobny licznik.
 - kNN porównuje osobno liczbę deauth i disassoc z 30 normalnymi oknami.
   Skaluje każdą cechę odchyleniem standardowym z danych uczących (minimum 1).
   Wynik to średnia odległość euklidesowa od 3 najbliższych okien uczących.
   Domyślny próg alarmu wynosi 5. Wynik jest dostępny dla okien po kalibracji.
-- Brak beaconów w odebranym oknie wstrzymuje oba werdykty. Długa przerwa
+- Brak beaconów w odebranym oknie wstrzymuje ocenę kNN. Długa przerwa
   między zapisami jest pokazana jako możliwa luka; nie jest liczona jako okno
   z zerową liczbą ramek rozłączających. Opóźnienie sieci też może ją wywołać.
-- Progi można ustawić przez `DETECTOR_COUNT_THRESHOLD` i `DETECTOR_SCORE_THRESHOLD`.
-  Domyślne wartości służą do uruchomienia demonstratora. Skuteczność obu metod
+- Próg wyniku ustawia `DETECTOR_SCORE_THRESHOLD`.
+  Domyślne wartości służą do uruchomienia demonstratora. Skuteczność detektora
   trzeba ocenić na osobnych pomiarach ze znanym przebiegiem eksperymentu.
 
 ## Zasady wersjonowania
