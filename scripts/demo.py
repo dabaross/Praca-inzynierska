@@ -49,35 +49,56 @@ def read_windows(expected):
     raise RuntimeError("Brak okien w API. Sprawdź połączenie backendu z brokerem.")
 
 
+def api(path, method="GET", body=None, extra=""):
+    request = Request(f"{BASE_URL}/api/{path}?{QUERY}{extra}", method=method,
+                      data=None if body is None else json.dumps(body).encode(),
+                      headers={"Content-Type": "application/json"})
+    with urlopen(request, timeout=10) as response:
+        return None if response.status == 204 else json.load(response)
+
+
+def start(name, purpose, scenario, model=None):
+    return api("sessions", "POST", {"name": name, "purpose": purpose, "scenario": scenario,
+                                   "modelId": model, "note": "Dane syntetyczne"})
+
+
 def main():
-    print(f"Strumień syntetyczny: {STREAM['sensorId']}", flush=True)
-    normal = [window(index % 2, 0) for index in range(30)]
-    publish(normal)
-    before_calibration = read_windows(30)
-    assert before_calibration["baselineSize"] == 0
-    assert all(item["score"] is None and item["mlAlert"] is None
-               for item in before_calibration["windows"])
-
-    with urlopen(Request(f"{BASE_URL}/api/calibration?{QUERY}", method="POST"), timeout=5):
-        pass
-
-    quiet, moderate, burst, missing_signal = (
-        window(1, 0), window(7, 0), window(30, 12), window(0, 0, beacon=0)
-    )
-    invalid = window(0, 0)
+    print(f"Dane syntetyczne · {STREAM['sensorId']}", flush=True)
+    first = window(0, 0)
+    publish([first])
+    assert read_windows(1)["windows"][0]["state"] == "no_model"
+    training = start("Zbiór uczący", "training", "normal")
+    normal = [window(0, 0) for _ in range(32)]
+    publish(normal + [window(0, 0, beacon=0)])
+    read_windows(34)
+    api(f"sessions/{training}/stop", "POST")
+    model = api("models", "POST", extra=f"&sessionId={training}")
+    metadata = api("models")[0]
+    assert metadata["accepted"] == 32 and metadata["skipped"] == 1
+    assert metadata["deauth_scale"] == metadata["disassoc_scale"] == 1
+    calibration = start("Sprawdzenie progu", "calibration", "normal", model)
+    publish([window(1, 0)])
+    read_windows(35)
+    api(f"sessions/{calibration}/stop", "POST")
+    model = api(f"models/{model}/threshold", "POST", extra="&threshold=5")
+    evaluation = start('Ocena, "seria A"', "evaluation", "deauth", model)
+    quiet, boundary, missing = window(0, 0), window(5, 0), window(10, 4, beacon=0)
+    invalid = window(1, 1)
     del invalid["deauth"]
-    publish([quiet, moderate, burst, burst, invalid, "{invalid-json", missing_signal])
-
-    results = read_windows(34)
-    assert results["baselineSize"] == 30
-    windows = {item["window"]["windowId"]: item for item in results["windows"]}
-    assert len(results["windows"]) == len(windows) == 34, "Duplikat lub błędny pomiar trafił do bazy"
-    assert all(windows[sample["windowId"]]["score"] is None for sample in normal)
-    assert windows[quiet["windowId"]]["mlAlert"] is False
-    assert windows[moderate["windowId"]]["mlAlert"] is True
-    assert windows[burst["windowId"]]["mlAlert"] is True
-    assert windows[missing_signal["windowId"]]["mlAlert"] is None
-    print(f"OK: 34 unikalne okna, kalibracja i alarm kNN. Panel: {BASE_URL}")
+    publish([first, normal[0], quiet, boundary, boundary, invalid, "{", missing])
+    read_windows(38)
+    api(f"sessions/{evaluation}/stop", "POST")
+    history = f"&sessionId={evaluation}"
+    results = api("windows", extra=history)
+    rows = {r["window"]["windowId"]: r for r in results["windows"]}
+    assert len(rows) == 3 and rows[quiet["windowId"]]["mlAlert"] is False
+    assert rows[boundary["windowId"]]["score"] == 5 and rows[boundary["windowId"]]["mlAlert"] is True
+    assert rows[missing["windowId"]]["state"] == "no_beacon" and rows[missing["windowId"]]["mlAlert"] is None
+    api(f"models/{model}/threshold", "POST", extra="&threshold=9")
+    assert results == api("windows", extra=history)
+    summary = api("sessions")[0]
+    assert [summary[k] for k in ("total","evaluated","unevaluated","alarms")] == [3,2,1,1]
+    print(f"OK · sesja {evaluation}, model {model}, 2 ocenione okna i 1 alarm.")
 
 
 if __name__ == "__main__":

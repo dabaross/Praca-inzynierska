@@ -8,32 +8,56 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import org.springframework.beans.factory.annotation.Value;
+import dev.damian.wifi_ai_analyzer.sessions.SessionService;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 @Service
 public class FrameWindowService {
     private final JdbcTemplate db;
-    private final double scoreThreshold;
+    private final SessionService sessions;
 
-    public FrameWindowService(JdbcTemplate db,
-            @Value("${detector.score-threshold:5}") double scoreThreshold) {
-        if (!Double.isFinite(scoreThreshold) || scoreThreshold <= 0) {
-            throw new IllegalArgumentException("Detector thresholds must be positive and finite");
-        }
+    public FrameWindowService(JdbcTemplate db, SessionService sessions) {
         this.db = db;
-        this.scoreThreshold = scoreThreshold;
+        this.sessions = sessions;
     }
 
+    @Transactional
     public void ingest(FrameWindow window) {
-        db.update("""
+        Stream stream = window.stream();
+        sessions.lock(stream);
+        var session = sessions.active(stream);
+        Long model = session == null ? sessions.previewModel(stream) : session.modelId();
+        int inserted = db.update("""
                 INSERT INTO frame_window
-                  (window_id, sensor_id, bssid, channel, duration_ms, beacon, deauth, disassoc, retry)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT (window_id) DO NOTHING
-                """, window.windowId(), window.sensorId(), window.bssid(), window.channel(),
-                window.durationMs(), window.beacon(), window.deauth(), window.disassoc(), window.retry());
+                (window_id,received_at,sensor_id,bssid,channel,duration_ms,beacon,deauth,disassoc,retry,session_id,model_id)
+                VALUES (?,clock_timestamp(),?,?,?,?,?,?,?,?,?,?) ON CONFLICT(window_id) DO NOTHING
+                """,window.windowId(),stream.sensorId(),stream.bssid(),stream.channel(),window.durationMs(),
+                window.beacon(),window.deauth(),window.disassoc(),window.retry(),session==null ? null : session.id(),model);
+        if (inserted==0) return;
+        String state;
+        Double score = null;
+        Boolean alert = null;
+        if (window.beacon()==0) {
+            state = "no_beacon";
+        } else if (session!=null && session.purpose().equals("training")) {
+            state = "training";
+        } else if (model==null) {
+            state = "no_model";
+        } else {
+            var samples = db.query("""
+                    SELECT deauth,disassoc,duration_ms FROM detection_model m
+                    JOIN frame_window w ON w.id=ANY(m.window_ids) WHERE m.id=? ORDER BY w.id
+                    """,(r,i)->Counts.perFiveSeconds(r.getInt(1),r.getInt(2),r.getInt(3)),model);
+            var detector = new DisconnectDetector(samples);
+            score = detector.score(Counts.perFiveSeconds(window.deauth(),window.disassoc(),window.durationMs()));
+            double threshold = db.queryForObject("SELECT threshold FROM detection_model WHERE id=?",Double.class,model);
+            alert = score >= threshold;
+            state = "evaluated";
+        }
+        db.update("UPDATE frame_window SET evaluation=?,score=?,ml_alert=? WHERE window_id=?",
+                state,score,alert,window.windowId());
     }
 
     public List<Stream> streams(String sensorId, String bssid, Integer channel) {
@@ -56,46 +80,18 @@ public class FrameWindowService {
                 args.toArray());
     }
 
-    public boolean calibrate(Stream stream, int samples) {
-        // Use exactly the selected windows, so a broker redelivery or a later insert
-        // cannot change the reference data for an already calibrated stream.
-        return db.update("""
-                INSERT INTO frame_calibration (sensor_id, bssid, channel, window_ids)
-                SELECT ?, ?, ?, array_agg(id ORDER BY id)
-                FROM (
-                    SELECT id, beacon FROM frame_window
-                    WHERE sensor_id = ? AND bssid = ? AND channel = ?
-                    ORDER BY id DESC LIMIT ?
-                ) recent
-                HAVING count(*) = ? AND min(beacon) > 0
-                ON CONFLICT (sensor_id, bssid, channel) DO UPDATE
-                SET window_ids = EXCLUDED.window_ids
-                """, stream.sensorId(), stream.bssid(), stream.channel(),
-                stream.sensorId(), stream.bssid(), stream.channel(), samples, samples) == 1;
-    }
-
-    public Results results(Stream stream, int limit) {
-        List<Measurement> baseline = db.query("""
-                SELECT w.* FROM frame_calibration c
-                JOIN frame_window w ON w.id = ANY(c.window_ids)
-                WHERE c.sensor_id = ? AND c.bssid = ? AND c.channel = ?
-                ORDER BY w.id
-                """, (rs, row) -> measurement(rs), stream.sensorId(), stream.bssid(), stream.channel());
-        long cutoff = baseline.isEmpty() ? 0 : baseline.getLast().id();
-        DisconnectDetector detector = baseline.isEmpty() ? null
-                : new DisconnectDetector(baseline.stream().map(Measurement::counts).toList());
-
-        List<Result> results = db.query("""
-                SELECT * FROM frame_window WHERE sensor_id = ? AND bssid = ? AND channel = ?
-                ORDER BY id DESC LIMIT ?
-                """, (rs, row) -> {
-                    Measurement window = measurement(rs);
-                    Counts counts = window.counts();
-                    boolean signalPresent = window.beacon() > 0;
-                    Double score = detector != null && window.id() > cutoff && signalPresent
-                            ? detector.score(counts) : null;
-                    return new Result(window, score, score == null ? null : score >= scoreThreshold, null);
-                }, stream.sensorId(), stream.bssid(), stream.channel(), limit);
+    public Results results(Stream stream, int limit, Long sessionId) {
+        List<Object> args = new ArrayList<>(List.of(stream.sensorId(),stream.bssid(),stream.channel()));
+        String filter = "";
+        if (sessionId!=null) {
+            filter = " AND session_id=?";
+            args.add(sessionId);
+        }
+        args.add(limit);
+        List<Result> results = db.query("SELECT * FROM frame_window WHERE sensor_id=? AND bssid=? AND channel=?"
+                +filter+" ORDER BY id DESC LIMIT ?",(r,i)-> new Result(measurement(r),r.getObject("score",Double.class),
+                r.getObject("ml_alert",Boolean.class),r.getString("evaluation"),r.getObject("model_id",Long.class),null),
+                args.toArray());
 
         List<Result> withGaps = new ArrayList<>(results);
         for (int i = 0; i + 1 < results.size(); i++) {
@@ -105,10 +101,10 @@ public class FrameWindowService {
                     - older.window().receivedAt().toEpochMilli();
             if (intervalMs > Math.max(8000, newer.window().durationMs() * 2L)) {
                 withGaps.set(i, new Result(newer.window(), newer.score(), newer.mlAlert(),
-                        intervalMs));
+                        newer.state(), newer.modelId(), intervalMs));
             }
         }
-        return new Results(baseline.size(), scoreThreshold, withGaps);
+        return new Results(withGaps);
     }
 
     private static Measurement measurement(java.sql.ResultSet rs) throws java.sql.SQLException {
@@ -125,6 +121,6 @@ public class FrameWindowService {
         }
     }
 
-    public record Result(Measurement window, Double score, Boolean mlAlert, Long gapBeforeMs) {}
-    public record Results(int baselineSize, double scoreThreshold, List<Result> windows) {}
+    public record Result(Measurement window, Double score, Boolean mlAlert, String state, Long modelId, Long gapBeforeMs) {}
+    public record Results(List<Result> windows) {}
 }

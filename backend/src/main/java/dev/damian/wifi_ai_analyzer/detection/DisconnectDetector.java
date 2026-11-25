@@ -17,6 +17,9 @@ public final class DisconnectDetector {
         this.disassocScale = scale(baseline.stream().mapToDouble(Counts::disassoc).toArray());
     }
 
+    public double deauthScale() { return deauthScale; }
+    public double disassocScale() { return disassocScale; }
+
     public double score(Counts window) {
         return baseline.stream()
                 .mapToDouble(normal -> Math.hypot(

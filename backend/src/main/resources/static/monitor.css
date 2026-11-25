@@ -31,3 +31,10 @@ button:disabled { cursor: default; opacity: .5; }
 table { width: 100%; border-collapse: collapse; white-space: nowrap; font-variant-numeric: tabular-nums; }
 th, td { padding: .5rem; text-align: right; border-bottom: 1px solid var(--border); }
 th:first-child, td:first-child { text-align: left; }
+.actions {align-items:end}
+.actions label {display:grid; gap:.3rem; max-width:100%}
+input {font:inherit; border:1px solid var(--border); border-radius:.35rem; padding:.5rem; min-width:0}
+select {max-width:100%}
+:root {--deauth:#007667; --disassoc:#30599a}
+.alert, #error {color:#a62339}
+svg text {font:14px system-ui; fill:#324559}

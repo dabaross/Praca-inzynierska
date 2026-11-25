@@ -22,3 +22,29 @@ CREATE TABLE IF NOT EXISTS frame_calibration (
     window_ids BIGINT[] NOT NULL,
     PRIMARY KEY (sensor_id, bssid, channel)
 );
+
+CREATE TABLE IF NOT EXISTS measurement_session (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    sensor_id varchar(64) NOT NULL, bssid varchar(17) NOT NULL, channel smallint NOT NULL,
+    name varchar(120) NOT NULL, purpose text NOT NULL, scenario text NOT NULL, note varchar(500) NOT NULL,
+    started_at timestamptz NOT NULL DEFAULT clock_timestamp(), ended_at timestamptz
+);
+CREATE UNIQUE INDEX IF NOT EXISTS session_active_idx ON measurement_session(sensor_id,bssid,channel)
+    WHERE ended_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS detection_model (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    training_session bigint NOT NULL REFERENCES measurement_session,
+    window_ids bigint[] NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    variant text NOT NULL DEFAULT 'knn-mean3-v1', k integer NOT NULL DEFAULT 3,
+    deauth_scale double precision NOT NULL, disassoc_scale double precision NOT NULL,
+    threshold double precision NOT NULL CHECK (threshold > 0)
+);
+ALTER TABLE measurement_session ADD COLUMN IF NOT EXISTS model_id bigint REFERENCES detection_model;
+ALTER TABLE frame_window ADD COLUMN IF NOT EXISTS session_id bigint REFERENCES measurement_session;
+ALTER TABLE frame_window ADD COLUMN IF NOT EXISTS model_id bigint REFERENCES detection_model;
+ALTER TABLE frame_window ADD COLUMN IF NOT EXISTS score double precision;
+ALTER TABLE frame_window ADD COLUMN IF NOT EXISTS ml_alert boolean;
+ALTER TABLE frame_window ADD COLUMN IF NOT EXISTS evaluation text NOT NULL DEFAULT 'legacy';
+CREATE INDEX IF NOT EXISTS window_session_idx ON frame_window(session_id,id);

@@ -36,24 +36,11 @@ public class FrameWindowController {
 
     @GetMapping("/windows")
     public Results windows(@RequestParam String sensorId, @RequestParam String bssid,
-            @RequestParam int channel, @RequestParam(defaultValue = "60") int limit) {
+            @RequestParam int channel, @RequestParam(defaultValue = "60") int limit, @RequestParam(required=false) Long sessionId) {
         if (limit < 1 || limit > 1000) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "limit must be 1–1000");
         }
-        return service.results(stream(sensorId, bssid, channel), limit);
-    }
-
-    @PostMapping("/calibration")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void calibrate(@RequestParam String sensorId, @RequestParam String bssid,
-            @RequestParam int channel, @RequestParam(defaultValue = "30") int samples) {
-        if (samples != 30) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "samples must be 30");
-        }
-        if (!service.calibrate(stream(sensorId, bssid, channel), samples)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Collect 30 recent windows with beacons before calibrating");
-        }
+        return service.results(stream(sensorId, bssid, channel), limit, sessionId);
     }
 
     private Stream stream(String sensorId, String bssid, int channel) {

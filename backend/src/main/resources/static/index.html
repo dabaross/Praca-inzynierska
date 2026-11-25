@@ -1,49 +1,27 @@
 <!doctype html>
 <html lang="pl">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Monitor ramek Wi-Fi</title>
-  <link rel="stylesheet" href="monitor.css">
-  <script src="monitor.js" defer></script>
-</head>
-<body>
-  <main>
-    <header>
-      <p class="eyebrow">IEEE 802.11 · Pasmo 2,4 GHz</p>
-      <h1>Monitor ramek Wi-Fi</h1>
-      <p>Obserwacja ramek deauthentication i disassociation w oknach po 5 sekund.</p>
-    </header>
-    <section class="controls" aria-label="Pomiar">
-      <label for="stream">Sensor, BSSID i kanał</label>
-      <div class="actions">
-        <select id="stream"></select>
-        <button id="calibrate" disabled>Ucz na ostatnich 30 oknach</button>
-        <button id="export" disabled>Pobierz CSV</button>
-      </div>
-      <p id="status" role="status">Oczekiwanie na dane…</p>
-    </section>
-    <section class="summary" aria-label="Ostatni pomiar">
-      <div><span>Deauth / 5 s</span><strong id="deauth">–</strong></div>
-      <div><span>Disassoc / 5 s</span><strong id="disassoc">–</strong></div>
-      <div><span>Wynik kNN</span><strong id="model">–</strong></div>
-    </section>
-    <section class="chart">
-      <h2>Ramki w ostatnich oknach</h2>
-      <p><span class="legend deauth">Deauth</span> <span class="legend disassoc">Disassoc</span></p>
-      <svg id="chart" viewBox="0 0 820 210" role="img" aria-label="Liczba ramek w kolejnych oknach"></svg>
-    </section>
-    <section>
-      <h2>Historia pomiarów</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Odbiór</th><th>Beacon</th><th>Deauth</th><th>Disassoc</th><th>Retry</th><th>kNN</th><th>Możliwa luka</th></tr>
-          </thead>
-          <tbody id="history"></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
-</body>
-</html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detekcja anomalii Wi-Fi</title><link rel="stylesheet" href="monitor.css"><script defer src="monitor.js"></script>
+<main>
+<header><h1>Detekcja anomalii Wi-Fi</h1><p>Obserwacja ramek zarządzających w sieci 2,4 GHz.</p></header>
+<section><label>Sensor, BSSID i kanał <select id="stream"></select></label><p id="status" role="status"></p></section>
+<section><h2>Sesja pomiarowa</h2>
+<div class="actions">
+<label>Nazwa <input id="name" maxlength="120"></label>
+<label>Przeznaczenie <select id="purpose"><option value="training">Uczenie</option><option value="calibration">Kalibracja progu</option><option value="evaluation">Ocena końcowa</option></select></label>
+<label>Scenariusz <select id="scenario"><option value="normal">Zwykły ruch</option><option value="disconnect">Naturalne rozłączenie</option><option value="deauth">Kontrolowana emisja Deauthentication</option><option value="disassoc">Kontrolowana emisja Disassociation</option></select></label>
+<label>Notatka <input id="note" maxlength="500"></label></div>
+<div class="actions"><button id="start" disabled>Rozpocznij sesję</button><button id="stop" disabled>Zakończ sesję</button></div><p id="sessionHelp"></p>
+<label>Historia <select id="archive"></select></label><p id="summary"></p></section>
+<section><h2>Model kNN</h2>
+<div class="actions"><label>Sesja ucząca <select id="training"></select></label><button id="train" disabled>Utwórz model</button></div>
+<div class="actions"><label>Model do sesji <select id="models"></select></label><label>Próg wyniku kNN <input type="number" step="any" id="threshold" value="5"></label><button id="revise" disabled>Zapisz nowy próg</button></div>
+<p>Niższy próg oznacza więcej alarmów.</p><p id="modelInfo"></p><p id="modelHelp"></p></section>
+<section><h2>Ostatni odebrany pomiar</h2><p id="time"></p><div class="summary">
+<div><span>Deauthentication / 5 s</span><strong id="deauth">–</strong></div><div><span>Disassociation / 5 s</span><strong id="disassoc">–</strong></div>
+<div><span>Wynik kNN</span><strong id="score">–</strong></div><div><span>Ocena</span><strong id="verdict">–</strong></div></div></section>
+<section><h2>Ramki w czasie</h2><p><span class="legend deauth">Deauthentication</span> <span class="legend disassoc">Disassociation</span> · ● alarm</p>
+<svg id="chart" viewBox="0 0 820 225" role="img" aria-label="Ramki na 5 sekund według czasu odbioru"></svg></section>
+<section><h2>Okna pomiarowe</h2><p>Tabela zawiera surowe liczniki. Wykres i podsumowanie pokazują wartości na 5 s. Podgląd obejmuje do 60 ostatnich okien.</p>
+<div class="table-wrap"><table><thead><tr><th>Czas odbioru</th><th>Okno [ms]</th><th>Beacon</th><th>Deauth</th><th>Disassoc</th><th>Retry</th><th>Wynik kNN</th><th>Ocena</th><th>Przerwa w odbiorze</th></tr></thead><tbody id="history"></tbody></table></div></section>
+<p id="error" role="alert"></p></main></html>

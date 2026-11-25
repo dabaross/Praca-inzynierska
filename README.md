@@ -42,30 +42,14 @@ Z katalogu głównego repozytorium uruchom:
 python3 scripts/demo.py
 ```
 
-Skrypt przesyła okna przez Mosquitto, kalibruje model na 30 oknach i sprawdza
-alarmy. Używa ustawień domyślnych. W panelu wybierz strumień `demo-...`.
-Każde uruchomienie tworzy osobny strumień danych syntetycznych.
+Skrypt publikuje syntetyczny strumień `demo-...`, sprawdza sesję uczącą, kalibrację progu i ocenę. Wybierz ten strumień w panelu, aby obejrzeć zapisane wyniki.
 
 ## Pomiar własnej sieci
 
-1. Ustaw router na stały kanał 1, 6 lub 11 z szerokością 20 MHz.
-   Połącz komputer z portem LAN routera i odczytaj jego adres IPv4.
-2. W `firmware/` uruchom `idf.py menuconfig`. W menu **Konfiguracja sensora Wi-Fi**
-   wpisz SSID i hasło sieci testowej oraz URI brokera
-   `mqtt://ADRES_KOMPUTERA:1883`. Włącz monitor ramek i wpisz BSSID sieci testowej.
-   Domyślny temat okien to `wifi/window`. Zbuduj i wgraj zgodnie z [instrukcją firmware](firmware/README.md).
-3. W panelu wybierz sensor, BSSID i kanał. Sprawdź, czy co około 5 s pojawia się
-   okno z beaconami. Zbierz co najmniej 30 okien zwykłego ruchu, czyli około
-   2,5 minuty. Kliknij **Ucz na ostatnich 30 oknach**.
-4. Zbierz kolejne okna zwykłego ruchu oraz pomiary podczas kontrolowanego
-   eksperymentu we własnej sieci. Zapisz czas i warunki prób. Pobierz CSV dla
-   każdego przebiegu z panelu, który pokazuje ostatnie 60 okien. API
-   `GET /api/windows` przyjmuje parametr `limit` do 1000 oraz `sensorId`,
-   `bssid` i `channel`. Trzymaj dane uczące oddzielnie od prób oceny.
-5. Na obecnym etapie sprawdź tylko, czy kilka kolejnych okien z beaconami dociera
-   z ESP32 przez MQTT do API. Nie generuj ramek deauth w eterze. Próbę
-   wykrywania rzeczywistej serii wykonaj osobno po przygotowaniu karty i
-   kontrolowanego stanowiska. Odnotuj okna bez beaconów i możliwe luki.
+1. Skonfiguruj punkt dostępowy 2,4 GHz na stałym kanale i szerokości 20 MHz. Podłącz komputer do sieci i wpisz w konfiguracji sensora BSSID, SSID, hasło oraz adres brokera.
+2. Wybierz strumień w panelu i rozpocznij sesję uczącą podczas zwykłego ruchu. Zakończ ją po zebraniu co najmniej 30 okien z Beacon. Kliknij **Utwórz model**.
+3. W osobnych sesjach kalibracji dobierz próg wyniku. Zapisanie progu tworzy kolejny model. Wybierz jego numer przed rozpoczęciem końcowej oceny.
+4. Po zakończeniu sesji wybierz ją z listy historii. Każda ocena zachowuje model użyty podczas odbioru.
 
 Na Ubuntu z zainstalowanym ESP-IDF i podłączonym ESP32 użyj osobnego terminala:
 
@@ -85,16 +69,7 @@ poza Gitem. Wyniki można też obserwować poleceniem
 
 ## Jak działa wykrywanie
 
-- kNN porównuje osobno liczbę deauth i disassoc z 30 normalnymi oknami.
-  Skaluje każdą cechę odchyleniem standardowym z danych uczących (minimum 1).
-  Wynik to średnia odległość euklidesowa od 3 najbliższych okien uczących.
-  Domyślny próg alarmu wynosi 5. Wynik jest dostępny dla okien po kalibracji.
-- Brak beaconów w odebranym oknie wstrzymuje ocenę kNN. Długa przerwa
-  między zapisami jest pokazana jako możliwa luka; nie jest liczona jako okno
-  z zerową liczbą ramek rozłączających. Opóźnienie sieci też może ją wywołać.
-- Próg wyniku ustawia `DETECTOR_SCORE_THRESHOLD`.
-  Domyślne wartości służą do uruchomienia demonstratora. Skuteczność detektora
-  trzeba ocenić na osobnych pomiarach ze znanym przebiegiem eksperymentu.
+kNN porównuje wartości Deauthentication i Disassociation przeliczone na 5 s ze wszystkimi poprawnymi oknami zakończonej sesji uczącej. Skala każdej cechy to jej odchylenie standardowe w zbiorze uczącym (minimum 1). Wynik jest średnią odległości do trzech najbliższych okien. Początkowy próg wynosi 5 (`DETECTOR_SCORE_THRESHOLD`). Okna bez Beacon pozostają bez oceny. Backend zapisuje model, wynik i decyzję podczas odbioru.
 
 ## Zasady wersjonowania
 
