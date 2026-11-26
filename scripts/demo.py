@@ -1,5 +1,7 @@
 """Próba integracji na oznaczonych danych syntetycznych. Uruchom z katalogu PoC."""
 
+import csv
+import io
 import json
 import os
 import subprocess
@@ -98,6 +100,28 @@ def main():
     assert results == api("windows", extra=history)
     summary = api("sessions")[0]
     assert [summary[k] for k in ("total","evaluated","unevaluated","alarms")] == [3,2,1,1]
+    def exported(session):
+        with urlopen(f"{BASE_URL}/api/sessions/{session}/csv?{QUERY}", timeout=15) as response:
+            return list(csv.DictReader(io.StringIO(response.read().decode(), newline="")))
+
+    records = exported(evaluation)
+    assert len(records) == 3 and records[0]["name"] == 'Ocena, "seria A"'
+    assert records[1]["modelId"] == str(model) and records[1]["scoreThreshold"] == "5.0"
+    assert records[2]["score"] == records[2]["mlAlert"] == ""
+    assert len(exported(training)) == 33
+    if os.getenv("DEMO_LONG") == "1":
+        long_session = start("Długi eksport", "evaluation", "normal", model)
+        messages = [window(i % 4, 0) for i in range(1001)]
+        publish(messages)
+        for _ in range(120):
+            if api("sessions")[0]["total"] == len(messages):
+                break
+            time.sleep(.5)
+        api(f"sessions/{long_session}/stop", "POST")
+        records = exported(long_session)
+        assert [r["windowId"] for r in records] == [w["windowId"] for w in messages]
+        assert all(float(r["deauthPer5s"]) == w["deauth"] for r,w in zip(records,messages))
+        print("OK · 1001 wierszy CSV w kolejności zapisu")
     print(f"OK · sesja {evaluation}, model {model}, 2 ocenione okna i 1 alarm.")
 
 

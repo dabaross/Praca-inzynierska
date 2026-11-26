@@ -25,6 +25,7 @@ function buttons() {
     if (el('scenario').selectedOptions[0].disabled) el('scenario').value = 'normal';
     const chosen = models.find(m => String(m.id) === el('models').value);
     const available = ready && !changing;
+    el("export").disabled = !available || !el("archive").value;
     el('models').disabled = !!active;
     el('threshold').disabled = !!active;
     el('start').disabled = !available || !!active || !el('name').value.trim() || (!training && !chosen);
@@ -136,6 +137,7 @@ el('stop').onclick=()=>action('sessions/'+active.id+'/stop');
 el('train').onclick=()=>action('models',undefined,'&sessionId='+el('training').value);
 el('revise').onclick=()=>action('models/'+el('models').value+'/threshold',undefined,'&threshold='+encodeURIComponent(el('threshold').value));
 el('stream').onchange=()=>{clearView();refresh();};
+el('export').onclick=()=>{ if(ready && el('archive').value) location.href='/api/sessions/'+el('archive').value+'/csv?'+el('stream').value; };
 el('archive').onchange=refresh;
 for(const id of ['purpose','name','models','threshold','training']) el(id).oninput=buttons;
 refresh(); setInterval(refresh,5000);

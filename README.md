@@ -49,7 +49,7 @@ Skrypt publikuje syntetyczny strumień `demo-...`, sprawdza sesję uczącą, kal
 1. Skonfiguruj punkt dostępowy 2,4 GHz na stałym kanale i szerokości 20 MHz. Podłącz komputer do sieci i wpisz w konfiguracji sensora BSSID, SSID, hasło oraz adres brokera.
 2. Wybierz strumień w panelu i rozpocznij sesję uczącą podczas zwykłego ruchu. Zakończ ją po zebraniu co najmniej 30 okien z Beacon. Kliknij **Utwórz model**.
 3. W osobnych sesjach kalibracji dobierz próg wyniku. Zapisanie progu tworzy kolejny model. Wybierz jego numer przed rozpoczęciem końcowej oceny.
-4. Po zakończeniu sesji wybierz ją z listy historii. Każda ocena zachowuje model użyty podczas odbioru.
+4. Po zakończeniu sesji wybierz ją z listy historii. Pobierz CSV całej sesji, również uczącej. Każda ocena zachowuje model użyty podczas odbioru.
 
 Na Ubuntu z zainstalowanym ESP-IDF i podłączonym ESP32 użyj osobnego terminala:
 
