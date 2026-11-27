@@ -122,6 +122,10 @@ public class MeasurementMqttSubscriber implements MqttCallback {
         // no-op for inbound messages
     }
 
+    public synchronized boolean connected() {
+        return client != null && client.isConnected();
+    }
+
     @PreDestroy
     public synchronized void shutdown() {
         try {

@@ -125,7 +125,7 @@ public class SessionService {
     }
     public List<Map<String,Object>> sessions(Stream stream) {
         return db.queryForList("""
-            SELECT s.*, count(w.id) AS total,count(w.score) AS evaluated,
+            SELECT s.*, count(w.id) AS total,count(*) FILTER(WHERE w.beacon>0) AS accepted,count(w.score) AS evaluated,
                    count(w.id)-count(w.score) AS unevaluated,count(*) FILTER(WHERE w.ml_alert) AS alarms
             FROM measurement_session s LEFT JOIN frame_window w ON w.session_id=s.id
             WHERE s.sensor_id=? AND s.bssid=? AND s.channel=? GROUP BY s.id ORDER BY s.id DESC

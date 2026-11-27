@@ -3,7 +3,7 @@ const el = id => document.getElementById(id);
 const fmt = value => value == null ? '–' : value.toLocaleString('pl-PL', {maximumFractionDigits: 2});
 const date = value => new Date(value).toLocaleString('pl-PL');
 const rate = (w, key) => w[key] * 5000 / w.durationMs;
-const controls = ['start','stop','train','revise'];
+let archiveSelection = '';
 let sessions = [], models = [], active, ready = false, changing = false, generation = 0;
 const states = {legacy:'Dane sprzed zmiany', no_model:'Brak oceny: brak modelu', training:'Dane uczące',
     no_beacon:'Brak oceny: brak ramek Beacon'};
@@ -92,19 +92,22 @@ async function refresh() {
     if(changing) return;
     const version=++generation;
     try {
-        const streams=await request('streams');
+        const [streams,connection]=await Promise.all([request('streams'),request('status')]);
         if(version!==generation) return;
+        el('httpState').textContent='Aplikacja dostępna';
+        el('mqttState').textContent=connection.mqttConnected?'Broker MQTT połączony':'Brak połączenia z brokerem MQTT. Ponawianie połączenia';
         select('stream',streams.map(s=>[new URLSearchParams(s).toString(),s.sensorId+' · '+s.bssid+' · kanał '+s.channel]));
         const q=el('stream').value;
-        if(!q) { clearView(); el('status').textContent='Oczekiwanie na pierwsze okno z sensora.'; return; }
+        if(!q) { el('freshState').textContent='Brak nowych danych z sensora'; clearView(); el('status').textContent='Oczekiwanie na pierwsze okno z sensora.'; return; }
         const [ss,mm,live]=await Promise.all(['sessions','models','windows'].map(p=>request(p+'?'+q)));
         if(version!==generation) return;
         sessions=ss; models=mm; active=ss.find(s=>!s.ended_at);
         const label=s=>[s.id,s.name+' · '+date(s.started_at)];
         select('archive',[['','Podgląd na żywo'],...ss.filter(s=>s.ended_at).map(label)]);
-        select('training',ss.filter(s=>s.ended_at && s.purpose==='training').map(label));
+        select('training',ss.filter(s=>s.ended_at && s.purpose==='training' && s.accepted>=30).map(label));
         select('models',mm.map(m=>[m.id,'Model '+m.id+' · próg '+fmt(m.threshold)]));
         if(active) el('models').value=active.model_id ?? '';
+        if (ss.some(s=>String(s.id)===archiveSelection && s.ended_at)) el('archive').value=archiveSelection;
         const historical=el('archive').value;
         const results=historical ? await request('windows?'+q+'&sessionId='+historical) : live;
         if(version!==generation) return;
@@ -112,13 +115,14 @@ async function refresh() {
         el('summary').textContent=selected ? 'Okna: '+selected.total+' · ocenione: '+selected.evaluated+
             ' · nieocenione: '+selected.unevaluated+' · alarmy: '+selected.alarms : '';
         const latest=live.windows[0]?.window;
+        el('freshState').textContent=latest && Date.now()-Date.parse(latest.receivedAt)<15000?'Dane aktualne':'Brak nowych danych z sensora';
         el('status').textContent=(new URLSearchParams(q).get('sensorId').startsWith('demo-')?'Dane syntetyczne. ':'')+
-            (latest && Date.now()-Date.parse(latest.receivedAt)<15000?'Dane aktualne. ':'Brak nowych danych z sensora. ')+
             (latest?'Ostatni odbiór: '+date(latest.receivedAt):'');
         render(results.windows); ready=true; buttons();
     } catch(error) {
         if(version!==generation) return;
-        clearView(); el('status').textContent='Brak połączenia z aplikacją';
+        clearView(); el('status').textContent=''; el('httpState').textContent='Brak połączenia z aplikacją';
+        el('mqttState').textContent='Stan brokera nieznany'; el('freshState').textContent='Aktualność nieznana';
     }
 }
 async function action(path,body,extra='') {
@@ -136,8 +140,8 @@ el('start').onclick=()=>action('sessions',{name:el('name').value,note:el('note')
 el('stop').onclick=()=>action('sessions/'+active.id+'/stop');
 el('train').onclick=()=>action('models',undefined,'&sessionId='+el('training').value);
 el('revise').onclick=()=>action('models/'+el('models').value+'/threshold',undefined,'&threshold='+encodeURIComponent(el('threshold').value));
-el('stream').onchange=()=>{clearView();refresh();};
+el('stream').onchange=()=>{archiveSelection=''; clearView();refresh();};
 el('export').onclick=()=>{ if(ready && el('archive').value) location.href='/api/sessions/'+el('archive').value+'/csv?'+el('stream').value; };
-el('archive').onchange=refresh;
+el('archive').onchange=()=>{archiveSelection=el('archive').value;refresh();};
 for(const id of ['purpose','name','models','threshold','training']) el(id).oninput=buttons;
 refresh(); setInterval(refresh,5000);

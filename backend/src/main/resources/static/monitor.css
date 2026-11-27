@@ -38,3 +38,10 @@ select {max-width:100%}
 :root {--deauth:#007667; --disassoc:#30599a}
 .alert, #error {color:#a62339}
 svg text {font:14px system-ui; fill:#324559}
+.connections {display:flex;flex-wrap:wrap;gap:.45rem 1.4rem;font-weight:600}
+#error:not(:empty) {position:sticky;bottom:1rem;background:white;border:1px solid currentColor;padding:.75rem}
+@media (max-width:620px) {
+    main {padding:1rem .5rem}
+    .actions {align-items:stretch}
+    .actions label {width:100%}
+}
