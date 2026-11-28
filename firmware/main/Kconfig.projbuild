@@ -22,7 +22,7 @@ menu "Konfiguracja sensora Wi-Fi"
 
     config FRAME_MONITOR
         bool "Monitoruj ramki zarządzające zamiast jednorazowego skanu"
-        default n
+        default y
 
     config MONITOR_BSSID
         string "BSSID punktu dostępowego sieci testowej"
