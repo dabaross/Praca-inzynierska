@@ -26,12 +26,7 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
-W drugim terminalu, także w katalogu głównego repozytorium, wykonaj
-`python3 scripts/demo.py`. Skrypt wymaga działających usług Docker Compose i backendu.
-Testy Javy uruchom poleceniem `cd backend && ./mvnw test`.
-
-Konfiguracja backendu znajduje się w `backend/src/main/resources/application.properties`.
-Firmware skonfiguruj i wgraj zgodnie z instrukcją w `firmware/README.md`.
+Testy backendu korzystają z lokalnego PostgreSQL. Po uruchomieniu Compose wykonaj w katalogu backend polecenie `./mvnw test`.
 
 ## Próba bez ESP32
 
@@ -42,7 +37,7 @@ Z katalogu głównego repozytorium uruchom:
 python3 scripts/demo.py
 ```
 
-Skrypt publikuje syntetyczny strumień `demo-...`, sprawdza sesję uczącą, kalibrację progu i ocenę. Wybierz ten strumień w panelu, aby obejrzeć zapisane wyniki.
+Skrypt publikuje syntetyczny strumień `demo-...`, sprawdza sesję uczącą, kalibrację progu i ocenę. Wybierz ten strumień w panelu, aby obejrzeć zapisane wyniki. Dłuższy test `DEMO_LONG=1 python3 scripts/demo.py` sprawdza eksport 1001 okien.
 
 ## Pomiar własnej sieci
 
@@ -61,7 +56,7 @@ idf.py build
 idf.py -p /dev/ttyUSB0 flash monitor
 ```
 
-W `menuconfig` wpisz BSSID TP-Linka, włącz monitor oraz ustaw URI brokera na
+W `menuconfig` wpisz BSSID punktu dostępowego, włącz monitor oraz ustaw URI brokera na
 `mqtt://ADRES_IP_UBUNTU:1883`. W razie innego portu szeregowego podstaw jego
 ścieżkę zamiast `/dev/ttyUSB0`. Dane urządzenia są w lokalnym `firmware/sdkconfig`
 poza Gitem. Wyniki można też obserwować poleceniem
@@ -70,6 +65,8 @@ poza Gitem. Wyniki można też obserwować poleceniem
 ## Jak działa wykrywanie
 
 kNN porównuje wartości Deauthentication i Disassociation przeliczone na 5 s ze wszystkimi poprawnymi oknami zakończonej sesji uczącej. Skala każdej cechy to jej odchylenie standardowe w zbiorze uczącym (minimum 1). Wynik jest średnią odległości do trzech najbliższych okien. Początkowy próg wynosi 5 (`DETECTOR_SCORE_THRESHOLD`). Okna bez Beacon pozostają bez oceny. Backend zapisuje model, wynik i decyzję podczas odbioru.
+
+[Wzory, sesje i procedura pomiarowa](docs/METODA_I_POMIARY.md).
 
 ## Zasady wersjonowania
 

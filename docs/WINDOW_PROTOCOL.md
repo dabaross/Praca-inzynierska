@@ -31,3 +31,5 @@ Retry; te same ramki są również liczone w odpowiednim liczniku typu.
 Brak dostarczonego okna oznacza lukę pomiarową. Okno z beaconami i zerowymi
 licznikami ramek rozłączających oznacza odebrany pomiar bez takich ramek.
 Okno bez beaconów jest zapisywane, lecz nie ma wiarygodnego werdyktu detekcji.
+
+Sesję i ocenę nadaje backend podczas zapisu. Sensor publikuje ten sam format również poza sesją. Przerwa w odbiorze nie tworzy zastępczych okien. W eksporcie licznik surowy i wartość przeliczona na 5 s mają osobne kolumny. [Opis metody i sesji](METODA_I_POMIARY.md).

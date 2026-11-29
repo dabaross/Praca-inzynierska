@@ -8,6 +8,7 @@ import subprocess
 import time
 import uuid
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -64,6 +65,15 @@ def start(name, purpose, scenario, model=None):
                                    "modelId": model, "note": "Dane syntetyczne"})
 
 
+def expect_rejection(status, operation):
+    try:
+        operation()
+    except HTTPError as error:
+        assert error.code == status, error.code
+    else:
+        raise AssertionError("Backend przyjął niedozwoloną operację")
+
+
 def main():
     print(f"Dane syntetyczne · {STREAM['sensorId']}", flush=True)
     first = window(0, 0)
@@ -78,7 +88,19 @@ def main():
     metadata = api("models")[0]
     assert metadata["accepted"] == 32 and metadata["skipped"] == 1
     assert metadata["deauth_scale"] == metadata["disassoc_scale"] == 1
+    expect_rejection(400, lambda: start("Błędny scenariusz", "training", "deauth"))
+    other = {**STREAM, "sensorId": STREAM["sensorId"] + "-other"}
+    payload = {"name":"Inny strumień", "purpose":"evaluation", "scenario":"normal", "modelId":model}
+    def start_mismatched():
+        req = Request(f"{BASE_URL}/api/sessions?{urlencode(other)}", method="POST",
+                      headers={"Content-Type":"application/json"}, data=json.dumps(payload).encode())
+        with urlopen(req, timeout=5):
+            pass
+    expect_rejection(400, start_mismatched)
     calibration = start("Sprawdzenie progu", "calibration", "normal", model)
+    expect_rejection(409, lambda: api(f"models/{model}/threshold", "POST", extra="&threshold=8"))
+    expect_rejection(409, lambda: api("models", "POST", extra=f"&sessionId={training}"))
+    expect_rejection(409, lambda: start("Druga sesja", "training", "normal"))
     publish([window(1, 0)])
     read_windows(35)
     api(f"sessions/{calibration}/stop", "POST")
@@ -108,7 +130,10 @@ def main():
     assert len(records) == 3 and records[0]["name"] == 'Ocena, "seria A"'
     assert records[1]["modelId"] == str(model) and records[1]["scoreThreshold"] == "5.0"
     assert records[2]["score"] == records[2]["mlAlert"] == ""
-    assert len(exported(training)) == 33
+    training_rows = exported(training)
+    assert len(training_rows) == 33
+    assert all(not r["score"] and not r["mlAlert"] for r in training_rows)
+    assert sum(r["state"] == "training" for r in training_rows) == 32
     if os.getenv("DEMO_LONG") == "1":
         long_session = start("Długi eksport", "evaluation", "normal", model)
         messages = [window(i % 4, 0) for i in range(1001)]
