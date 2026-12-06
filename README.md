@@ -11,6 +11,8 @@ Firmware może też wykonać dotychczasowy skan sieci.
 - `infra/docker-compose.yml` — lokalny broker Mosquitto i PostgreSQL.
 - `docs/WINDOW_PROTOCOL.md` — wspólny format okna dla ESP32, backendu i próby syntetycznej.
 
+[Konfiguracja środowiska i uruchomienie krok po kroku](docs/URUCHOMIENIE.md).
+
 ## Uruchomienie lokalne na Ubuntu
 
 Z katalogu głównego repozytorium uruchom usługi:
